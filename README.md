@@ -2,7 +2,7 @@
 
 Demonstrates economic-nexus checks on Shopify-shaped sales totals using OpenAccountants sample thresholds, with an optional live MCP connection.
 
-Default runs use bundled sample responses. Their rates, verdicts and reviewer labels are illustrative fixtures, not evidence that an accountant reviewed the demo or a live skill. For live use, check the fetched skill's review status, reviewer, version and review date against the [review method](https://www.openaccountants.com/review-method). A jurisdiction lead's name alone does not establish review. Have a qualified professional review outputs before filing or acting on them.
+Default runs use bundled sample responses. Their rates and verdicts are illustrative fixtures, and mock runs label outputs as a bundled sample fixture rather than live accountant sign-off. For live use, check the fetched skill's review status, reviewer, version and review date against the [review method](https://www.openaccountants.com/review-method). A jurisdiction lead's name alone does not establish review. Have a qualified professional review outputs before filing or acting on them.
 
 ```
 Shopify sales by state
@@ -70,4 +70,8 @@ python pipeline.py
 ## Honest notes
 
 - `nexus_check.py` is a **registration/economic-nexus signal only**; not marketplace-facilitator carve-outs, product taxability, local district rates, or the exact tax due. Production leans on the full OA skill + an agent step; professional review must be established for the specific skill version and your facts.
-- Thresholds (CA/TX $500k, NY $500k AND 100, IL $100k/200, PA/FL $100k) are real post-Wayfair figures; the bundled reviewer label is illustrative. Inspect the actual `get_skill` response and its review record in live mode.
+- Thresholds (CA/TX $500k, NY $500k AND 100, IL $100k from 1 January 2026, PA/FL $100k) are real post-Wayfair figures; mock mode carries no accountant sign-off. Inspect the actual `get_skill` response and its approval metadata in live mode.
+
+The Illinois sample uses the rule effective 1 January 2026: $100,000 or more of qualifying gross receipts, without the former 200-transaction test. Its period totals must cover the applicable preceding 12-month measurement window, evaluated quarterly. Do not use this rule for a historical pre-2026 assessment. Physical presence and existing collection obligations require separate consideration. Source: [Illinois bulletin FY 2026-12](https://tax.illinois.gov/research/publications/bulletins/fy-2026-12.html).
+
+Run the offline checks with `python -m unittest discover -s tests -v`.

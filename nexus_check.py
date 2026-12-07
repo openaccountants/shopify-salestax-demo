@@ -8,8 +8,8 @@ collecting, the ones you're approaching, and your physical-nexus home state.
 
 DELIBERATE SCOPE: registration/economic-nexus signal only (not marketplace-
 facilitator carve-outs, product taxability, or local district rates). Production
-leans on the full OA skill + an agent step; the named-CPA sign-off makes it
-relianceable.
+leans on the full OA skill + an agent step; inspect the live skill's approval
+metadata before relying on outputs.
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ def check(s: dict, oa_skill: dict) -> dict:
     rules = oa_skill.get("rules", {})
     thresholds = rules.get("thresholds", {})
     base = {"oa_skill": oa_skill.get("slug"), "oa_skill_name": oa_skill.get("name"),
-            "tier": oa_skill.get("tier"), "verifier": oa_skill.get("verifier")}
+            "tier": oa_skill.get("tier"), "verifier": oa_skill.get("verifier"),
+            "approval": oa_skill.get("approval")}
     st = s["state"]
     collecting = s["tax_collected"] > 0.005 or s["registered"]
 
