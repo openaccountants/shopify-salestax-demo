@@ -7,7 +7,7 @@
 The flow:
     Shopify sales by state -> OA MCP (start -> get_skill) -> nexus check -> verdict
 
-Set OA_MCP_TOKEN to use the live verified nexus thresholds.
+Set OA_MCP_TOKEN for live MCP nexus thresholds.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sys
 
 import shopify_client
 import nexus_check
-from oa_client import OAClient
+from oa_client import OAClient, format_trust
 
 STATUS = {"ok": "✅", "warn": "⚠️ ", "info": "ℹ️ "}
 
@@ -32,7 +32,7 @@ def run(source: str, oa: OAClient) -> None:
         s = shopify_client.normalize(rec)
         print(f"\n🏬  {s['state']} · ${s['sales']:,.0f} sales · {s['orders']} orders · ${s['tax_collected']:,.0f} collected")
         v = nexus_check.check(s, skill)
-        trust = f"tier {v.get('tier')}" + (f", signed off by {v['verifier']}" if v.get("verifier") else "")
+        trust = format_trust(v, live=oa.live)
         print(f"    OpenAccountants → {v.get('oa_skill_name') or 'nexus rules'}  ({trust})")
         print(f"    {STATUS.get(v['status'], '')} {v['headline']}")
         print(f"       {v['detail']}")
@@ -40,7 +40,7 @@ def run(source: str, oa: OAClient) -> None:
 
 def main(argv: list[str]) -> int:
     oa = OAClient()
-    mode = "LIVE" if oa.live else "MOCK (set OA_MCP_TOKEN to use the live verified thresholds)"
+    mode = "LIVE" if oa.live else "MOCK (bundled sample fixture; set OA_MCP_TOKEN for live MCP rules)"
     print(f"Shopify → OpenAccountants · sales-tax economic-nexus demo  [{mode}]")
     here = os.path.dirname(os.path.abspath(__file__))
     source = argv[1] if len(argv) > 1 else os.path.join(here, "samples", "sales_by_state.json")

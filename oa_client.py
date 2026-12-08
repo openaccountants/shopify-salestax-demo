@@ -4,8 +4,10 @@ JSON-RPC 2.0 to https://www.openaccountants.com/api/mcp. The MCP requires auth o
 tool calls (OA_MCP_TOKEN) for live mode; without one it returns bundled sample
 responses that mirror the live shape so the demo runs end to end.
 
-  - start(intent, jurisdiction)  -> which verified skill governs the question
-  - get_skill(slug)              -> the per-state nexus thresholds + named verifier
+  - start(intent, jurisdiction)  -> which skill governs the question
+  - get_skill(slug)              -> per-state nexus thresholds, tier, and per-skill approval metadata
+                                    (status: "approved" | "not_yet_approved", label,
+                                    and accountant object when approved)
 """
 
 from __future__ import annotations
@@ -58,8 +60,31 @@ class OAClient:
         return json.loads((result.get("content") or [{}])[0].get("text", "{}"))
 
 
+def format_trust(meta: dict, *, live: bool) -> str:
+    """Format skill attribution, keeping sample fixtures separate from live approval."""
+    if not live:
+        return "bundled sample fixture, not accountant sign-off"
+    tier = meta.get("tier")
+    prefix = f"tier {tier}, " if tier is not None else ""
+    approval = meta.get("approval")
+    if isinstance(approval, dict) and approval.get("status") == "approved":
+        accountant = approval.get("accountant")
+        name = accountant.get("name") if isinstance(accountant, dict) else None
+        name = name.strip() if isinstance(name, str) else ""
+        if name:
+            return f"{prefix}approved by {name}"
+    return f"{prefix}live skill, not yet accountant-approved"
+
+
 # --- Bundled sample responses (mirror live MCP shape) ----------------------
-# Verifier is the real OpenAccountants US lead. Live, every value comes from get_skill.
+# Illustrative fixtures only — mock responses carry no accountant sign-off.
+# Live, every value (including per-skill approval metadata) comes from get_skill.
+
+_SAMPLE_APPROVAL = {
+    "status": "sample_fixture",
+    "label": "bundled sample fixture, not live accountant sign-off",
+    "accountant": None,
+}
 
 _MOCK_START = {
     "US": {"jurisdiction": "US", "skills_to_load": ["us-sales-tax-nexus"],
@@ -74,13 +99,16 @@ _MOCK_SKILL = {
     "us-sales-tax-nexus": {
         "slug": "us-sales-tax-nexus",
         "name": "US sales-tax economic nexus (post-Wayfair)",
-        "jurisdiction": "US", "tier": 1, "verifier": "Amir Pelinkovic (US lead)",
+        "jurisdiction": "US", "tier": 1, "verifier": None,
+        "approval": dict(_SAMPLE_APPROVAL),
         "rules": {
             "thresholds": {
                 "CA": {"amount": 500000, "transactions": None, "combine": "or"},
                 "TX": {"amount": 500000, "transactions": None, "combine": "or"},
                 "NY": {"amount": 500000, "transactions": 100, "combine": "and"},
-                "IL": {"amount": 100000, "transactions": 200, "combine": "or"},
+                "IL": {"amount": 100000, "transactions": None, "combine": "or",
+                       "effective_from": "2026-01-01",
+                       "source": "https://tax.illinois.gov/research/publications/bulletins/fy-2026-12.html"},
                 "PA": {"amount": 100000, "transactions": None, "combine": "or"},
                 "FL": {"amount": 100000, "transactions": None, "combine": "or"},
             },
@@ -89,6 +117,7 @@ _MOCK_SKILL = {
         "source": "https://www.openaccountants.com/skills/us-sales-tax-nexus",
     },
     "_DEFAULT": {"slug": "us-sales-tax-nexus", "name": "US sales-tax nexus",
-                 "jurisdiction": "US", "tier": 2, "verifier": None, "rules": {"thresholds": {}},
+                 "jurisdiction": "US", "tier": 2, "verifier": None,
+                 "approval": dict(_SAMPLE_APPROVAL), "rules": {"thresholds": {}},
                  "source": "https://www.openaccountants.com/skills"},
 }
